@@ -41,6 +41,13 @@ for (const [status, message, expected] of [
   });
 }
 
+test('tells a slow answer apart from a lost connection', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new DOMException('late', 'TimeoutError'); });
+  await assert.rejects(reviewAnswer(answer), { message: 'slow' });
+  fetch.mock.mockImplementation(async () => { throw new TypeError('fetch failed'); });
+  await assert.rejects(reviewAnswer(answer), { message: 'unreachable' });
+});
+
 test('rejects reviews that are not in the expected format', () => {
   assert.throws(() => parseReview({}), ReviewError);
   assert.throws(() => parseReview(reply({ ...REVIEW, content: 9 })), ReviewError);

@@ -5,7 +5,7 @@ import { parseEnv } from 'node:util';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const DEFAULT_MODEL = 'gemini-3.8-flash';
-const TIMEOUT_MS = 90_000;
+const TIMEOUT_MS = 180_000; // Busy periods can take over a minute per answer.
 const ENV_FILE = new URL('./.env', import.meta.url);
 
 const INSTRUCTIONS = `You coach students who are practicing behavioral job interviews.
@@ -80,7 +80,7 @@ export async function reviewAnswer({ question, audio, mimeType, language }) {
     body = await response.json();
   } catch (err) {
     console.error('Gemini request failed:', err.message);
-    throw new ReviewError('unreachable');
+    throw new ReviewError(err.name === 'TimeoutError' ? 'slow' : 'unreachable');
   }
 
   if (!response.ok) throw apiError(response.status, body);
