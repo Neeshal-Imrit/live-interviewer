@@ -1,6 +1,6 @@
 # Live interviewer
 
-A 20-minute behavioral interview for students, running on your own computer.
+Timed behavioral interview practice for students, running on your own computer.
 
 ## Run it
 
@@ -12,13 +12,14 @@ If port 3000 is taken, use another one: `PORT=3001 npm start` on Mac or Linux, o
 
 ## How a session works
 
-- Each question starts with 3 minutes of preparation (the student can choose 1 or 2 instead), then up to 3 minutes to answer.
-- A new question starts only if there is time to prepare and answer for at least a minute. With 3 minutes of preparation, a full session therefore ends at 18 minutes.
+- The student chooses 1 to 10 questions, 2 to 5 minutes to answer each one, and 1 to 3 minutes to prepare.
+- There is no overall time limit. The interview ends after the last question.
+- The screen shows the current question number and how many are left.
 - The camera is optional and can be switched at any time. Video stays in the browser and is never recorded.
 - Notes are kept for each question and can be downloaded at the end. Closing the page clears them.
 
 ## Change it
 
 - Questions: `public/questions.js`
-- Times: the values at the top of `public/session.js`
+- Setting ranges and defaults: the form in `public/index.html`
 - Tests: `npm test`

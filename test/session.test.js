@@ -3,51 +3,47 @@ import assert from 'node:assert/strict';
 import { MINUTE, Session, formatTime, shuffle } from '../public/session.js';
 import { QUESTIONS } from '../public/questions.js';
 
-const start = (prep) => new Session({ questions: QUESTIONS, prepMs: prep * MINUTE, now: 0 });
+const start = ({ count = 3, prep = 1, answer = 3 } = {}) =>
+  new Session({ questions: QUESTIONS.slice(0, count), prepMs: prep * MINUTE, answerMs: answer * MINUTE, now: 0 });
 
-function runToEnd(session, step = 250) {
-  let now = 0;
-  while (session.phase !== 'done') session.tick((now += step));
-  return session;
-}
-
-for (const [prep, questions, minutes] of [[1, 5, 20], [2, 4, 20], [3, 3, 18]]) {
-  test(`${prep} minute prep gives ${questions} questions in ${minutes} minutes`, () => {
-    const session = runToEnd(start(prep));
-    assert.equal(session.rounds.length, questions);
-    assert.equal(session.finishedAt, minutes * MINUTE);
-    assert.ok(session.rounds.every((r) => r.prepMs === prep * MINUTE && r.answerMs === 3 * MINUTE));
+for (const [count, prep, answer] of [[1, 1, 2], [5, 3, 3], [10, 3, 5]]) {
+  test(`${count} questions, ${prep} min prep, ${answer} min answers run in full`, () => {
+    const session = start({ count, prep, answer });
+    for (let now = 0; session.phase !== 'done'; now += 250) session.tick(now);
+    assert.equal(session.rounds.length, count);
+    assert.equal(session.finishedAt, count * (prep + answer) * MINUTE);
+    assert.ok(session.rounds.every((r) => r.prepMs === prep * MINUTE && r.answerMs === answer * MINUTE));
   });
 }
 
-test('finishing early leaves room for more questions, without repeats', () => {
-  const session = start(1);
-  let now = 0;
-  while (session.phase !== 'done') session.advance((now += 30_000));
-  assert.ok(session.rounds.length > 5);
-  assert.equal(new Set(session.rounds.map((r) => r.question)).size, session.rounds.length);
+test('questions left counts down to zero', () => {
+  const session = start({ count: 3 });
+  const left = [];
+  for (let now = 0; session.phase !== 'done'; session.advance((now += 1000))) {
+    if (session.phase === 'prep') left.push(session.questionsLeft);
+  }
+  assert.deepEqual(left, [2, 1, 0]);
 });
 
-test('the session never runs past 20 minutes', () => {
-  const session = start(1);
-  session.advance(10_000);
-  runToEnd(session);
-  assert.ok(session.finishedAt <= 20 * MINUTE);
+test('finishing early does not add questions', () => {
+  const session = start({ count: 2 });
+  for (let now = 0; session.phase !== 'done'; ) session.advance((now += 1000));
+  assert.equal(session.rounds.length, 2);
+  assert.equal(session.finishedAt, 4000);
 });
 
-test('waking from sleep does not invent questions or answer time', () => {
-  const session = start(1);
+test('waking from sleep moves on one phase and caps the recorded time', () => {
+  const session = start();
   session.tick(10 * MINUTE);
   assert.equal(session.phase, 'answer');
-  assert.equal(session.rounds.length, 1);
   assert.equal(session.round.prepMs, MINUTE);
   session.tick(60 * MINUTE);
-  assert.equal(session.phase, 'done');
-  assert.equal(session.round.answerMs, 3 * MINUTE);
+  assert.equal(session.rounds.length, 2);
+  assert.equal(session.rounds[0].answerMs, 3 * MINUTE);
 });
 
 test('stopping records the time spent so far', () => {
-  const session = start(2);
+  const session = start({ prep: 2 });
   session.advance(30_000);
   session.stop(75_000);
   assert.equal(session.round.prepMs, 30_000);

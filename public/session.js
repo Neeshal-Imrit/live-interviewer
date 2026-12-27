@@ -1,8 +1,5 @@
 // Interview timing rules. No page code here, so the rules can be tested alone.
 export const MINUTE = 60_000;
-export const SESSION_MS = 20 * MINUTE;
-export const ANSWER_MS = 3 * MINUTE;
-export const MIN_ANSWER_MS = 1 * MINUTE;
 
 export function shuffle(items, random = Math.random) {
   const out = [...items];
@@ -14,11 +11,11 @@ export function shuffle(items, random = Math.random) {
 }
 
 export class Session {
-  constructor({ questions, prepMs, now }) {
-    this.queue = [...questions];
+  constructor({ questions, prepMs, answerMs, now }) {
+    this.questions = questions;
     this.prepMs = prepMs;
+    this.answerMs = answerMs;
     this.startedAt = now;
-    this.endsAt = now + SESSION_MS;
     this.rounds = []; // { question, notes, prepMs, answerMs }
     this.phase = null; // 'prep' | 'answer' | 'done'
     this.nextQuestion(now);
@@ -28,17 +25,20 @@ export class Session {
     return this.rounds.at(-1);
   }
 
+  // Questions still to come after the current one.
+  get questionsLeft() {
+    return this.questions.length - this.rounds.length;
+  }
+
   setPhase(phase, now, duration) {
     this.phase = phase;
     this.phaseStartedAt = now;
-    this.phaseEndsAt = Math.min(now + duration, this.endsAt);
+    this.phaseEndsAt = now + duration;
   }
 
-  // Ask another question only if there is time to prepare and give a real answer.
   nextQuestion(now) {
-    const enoughTime = this.endsAt - now >= this.prepMs + MIN_ANSWER_MS;
-    if (!enoughTime || this.queue.length === 0) return this.finish(now);
-    this.rounds.push({ question: this.queue.shift(), notes: '', prepMs: 0, answerMs: 0 });
+    if (this.questionsLeft === 0) return this.finish(now);
+    this.rounds.push({ question: this.questions[this.rounds.length], notes: '', prepMs: 0, answerMs: 0 });
     this.setPhase('prep', now, this.prepMs);
   }
 
@@ -52,8 +52,7 @@ export class Session {
   advance(now) {
     if (this.phase === 'done') return;
     this.recordPhase(now);
-    if (now >= this.endsAt) this.finish(now);
-    else if (this.phase === 'prep') this.setPhase('answer', now, ANSWER_MS);
+    if (this.phase === 'prep') this.setPhase('answer', now, this.answerMs);
     else this.nextQuestion(now);
   }
 
@@ -72,7 +71,7 @@ export class Session {
 
   finish(now) {
     this.phase = 'done';
-    this.finishedAt = Math.min(now, this.endsAt);
+    this.finishedAt = now;
   }
 }
 

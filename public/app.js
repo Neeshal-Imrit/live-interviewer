@@ -1,6 +1,6 @@
 import { QUESTIONS } from './questions.js';
 import { Camera } from './camera.js';
-import { ANSWER_MS, MINUTE, SESSION_MS, Session, formatTime, shuffle } from './session.js';
+import { MINUTE, Session, formatTime, shuffle } from './session.js';
 
 const $ = (id) => document.getElementById(id);
 const screens = ['setup', 'interview', 'review'];
@@ -33,17 +33,31 @@ $('camera-toggle').addEventListener('change', (event) => {
 });
 
 /* Setup */
-const prepMs = () => Number(new FormData($('setup-form')).get('prep')) * MINUTE;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function showQuestionCount() {
-  const count = Math.floor(SESSION_MS / (prepMs() + ANSWER_MS));
-  $('question-count').textContent = `About ${count} questions. You get more if you finish answers early.`;
+function settings() {
+  const form = new FormData($('setup-form'));
+  return { count: Number(form.get('count')), prep: Number(form.get('prep')), answer: Number(form.get('answer')) };
 }
-$('setup-form').addEventListener('change', showQuestionCount);
+
+function showSettings() {
+  const { count, prep, answer } = settings();
+  $('count-value').textContent = count;
+  $('answer-value').textContent = plural(answer, 'minute');
+  $('answer').setAttribute('aria-valuetext', plural(answer, 'minute'));
+  $('total-time').textContent = `Takes up to ${plural(count * (prep + answer), 'minute')}, less if you finish early.`;
+}
+$('setup-form').addEventListener('input', showSettings);
 
 $('setup-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  session = new Session({ questions: shuffle(QUESTIONS), prepMs: prepMs(), now: Date.now() });
+  const { count, prep, answer } = settings();
+  session = new Session({
+    questions: shuffle(QUESTIONS).slice(0, count),
+    prepMs: prep * MINUTE,
+    answerMs: answer * MINUTE,
+    now: Date.now(),
+  });
   show('interview');
   showPhase();
   timer = setInterval(update, 250);
@@ -53,14 +67,18 @@ $('setup-form').addEventListener('submit', (event) => {
 function showPhase() {
   if (session.phase === 'done') return showReview();
   const number = session.rounds.length;
+  const total = session.questions.length;
+  const left = session.questionsLeft;
+  const leftText = left === 0 ? 'Last question' : `${plural(left, 'question')} left after this one`;
   const preparing = session.phase === 'prep';
   $('interview').dataset.phase = session.phase;
-  $('progress').textContent = `Question ${number}`;
+  $('progress').textContent = `Question ${number} of ${total}`;
+  $('left').textContent = leftText;
   $('phase').textContent = preparing ? 'Prepare your answer' : 'Answer out loud';
   $('question').textContent = session.round.question;
   $('advance').textContent = preparing ? 'Start answering now' : 'Finish answer';
   $('announce').textContent = preparing
-    ? `Question ${number}. ${session.round.question} Prepare your answer.`
+    ? `Question ${number} of ${total}. ${leftText}. ${session.round.question} Prepare your answer.`
     : 'Preparation is over. Answer out loud now.';
   if (preparing) {
     $('notes-label').textContent = `Notes for question ${number}`;
@@ -73,7 +91,6 @@ function showTime() {
   const now = Date.now();
   const left = Math.max(0, session.phaseEndsAt - now);
   $('phase-time').textContent = formatTime(left);
-  $('session-time').textContent = formatTime(session.endsAt - now);
   $('phase-bar').style.transform = `scaleX(${left / (session.phaseEndsAt - session.phaseStartedAt)})`;
 }
 
@@ -100,9 +117,8 @@ window.addEventListener('beforeunload', (event) => {
 const spent = (round) => `Prepared ${formatTime(round.prepMs)}, answered ${formatTime(round.answerMs)}`;
 
 function summary() {
-  const count = session.rounds.length;
   const time = formatTime(session.finishedAt - session.startedAt);
-  return `${count} ${count === 1 ? 'question' : 'questions'} in ${time}.`;
+  return `${session.rounds.length} of ${plural(session.questions.length, 'question')} in ${time}.`;
 }
 
 function showReview() {
@@ -138,5 +154,5 @@ $('download').addEventListener('click', () => {
 });
 $('restart').addEventListener('click', () => show('setup'));
 
-showQuestionCount();
+showSettings();
 show('setup');

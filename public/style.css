@@ -36,11 +36,16 @@ button { font: inherit; font-weight: 600; min-height: 44px; border-radius: 8px; 
 /* Setup */
 .setup { display: grid; gap: 24px; align-content: center; justify-items: center; text-align: center; min-height: 100dvh; }
 .setup .lead { margin: 0 auto; }
-#setup-camera { width: min(400px, 100%); }
+#setup-camera { width: min(340px, 100%); }
+#total-time { margin-bottom: 16px; }
 .setup h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: 12px; }
 fieldset { border: 0; padding: 0; margin: 0 0 20px; }
 legend { font-weight: 600; padding: 0; width: 100%; margin-bottom: 10px; }
-.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; width: min(520px, 100%); margin: 0 auto 20px; text-align: left; }
+.sliders label { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.sliders output { color: var(--prep); font-variant-numeric: tabular-nums; }
+.sliders input { width: 100%; height: 32px; margin: 0; accent-color: var(--prep); cursor: pointer; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .choices input { position: absolute; opacity: 0; }
 .choices span { display: block; padding: 10px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .choices input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -84,6 +89,7 @@ textarea::placeholder { color: var(--muted); }
   main { padding: 20px 16px; }
   .setup, .interview { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 24px; }
   textarea { min-height: 200px; }
+  .sliders { grid-template-columns: minmax(0, 1fr); }
   .stage { padding: 8px 0; }
   .clock { margin-top: 20px; }
 }
