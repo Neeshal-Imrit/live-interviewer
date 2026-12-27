@@ -34,8 +34,16 @@
           <label><input type="radio" name="prep" value="3"><span>3 minutes</span></label>
         </div>
       </fieldset>
+      <div class="feedback">
+        <label class="switch">
+          <input id="feedback" type="checkbox" role="switch" disabled>
+          <span>Get AI feedback on my answers</span>
+        </label>
+        <p id="feedback-hint" class="hint"></p>
+        <p id="mic-error" class="error" role="alert"></p>
+      </div>
       <p id="total-time" class="hint"></p>
-      <button class="primary" type="submit">Start interview</button>
+      <button id="start" class="primary" type="submit">Start interview</button>
     </form>
   </main>
 
@@ -76,10 +84,11 @@
   <main id="review" class="review" hidden>
     <h1 id="review-title" tabindex="-1">Interview finished</h1>
     <p id="review-summary" class="lead"></p>
+    <div id="overall" aria-live="polite"></div>
     <ol id="review-list"></ol>
     <div class="actions">
       <button id="restart" type="button" class="primary">Practice again</button>
-      <button id="download" type="button" class="quiet">Download notes</button>
+      <button id="download" type="button" class="quiet">Download results</button>
     </div>
   </main>
 </body>

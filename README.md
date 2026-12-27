@@ -4,11 +4,28 @@ Timed behavioral interview practice for students, running on your own computer.
 
 ## Run it
 
-1. Install [Node.js](https://nodejs.org) 20 or later.
+1. Install [Node.js](https://nodejs.org) 20.12 or later.
 2. Open a terminal in this folder and run `npm start`. There is nothing else to install.
 3. Open http://localhost:3000 in Chrome.
 
 If port 3000 is taken, use another one: `PORT=3001 npm start` on Mac or Linux, or `$env:PORT=3001; npm start` in Windows PowerShell.
+
+## Turn on AI feedback
+
+The app uses Google Gemini to listen to each answer and score it.
+
+1. Create a key at https://aistudio.google.com/apikey.
+2. In this folder, copy `.env.example` to a new file named `.env`.
+3. Open `.env`, paste the key after `GEMINI_API_KEY=` and save. There is no need to restart the app.
+4. Refresh the page. "Get AI feedback on my answers" is now switched on.
+
+Keep the key private. Git ignores `.env`, and the browser never receives the key.
+
+On Gemini's free tier, Google can use the recordings to improve its products. Use the free tier for your own testing, and turn on billing before students use the app.
+
+Google's terms require API users to be 18 or older, and do not allow the API in apps likely to be used by people under 18.
+
+To use another Gemini model, add a line such as `GEMINI_MODEL=gemini-3.5-flash-lite` to `.env`.
 
 ## How a session works
 
@@ -16,10 +33,12 @@ If port 3000 is taken, use another one: `PORT=3001 npm start` on Mac or Linux, o
 - There is no overall time limit. The interview ends after the last question.
 - The screen shows the current question number and how many are left.
 - The camera is optional and can be switched at any time. Video stays in the browser and is never recorded.
+- With feedback on, each answer is recorded and gets a score from 1 to 5 for confidence, content and structure, one thing that worked and one suggestion.
 - Notes are kept for each question and can be downloaded at the end. Closing the page clears them.
 
 ## Change it
 
 - Questions: `public/questions.js`
 - Setting ranges and defaults: the form in `public/index.html`
+- What the AI looks for: `INSTRUCTIONS` in `gemini.js`
 - Tests: `npm test`

@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ReviewError, parseReview, reviewAnswer } from '../gemini.js';
+import { averageScores, requestReview } from '../public/review.js';
+
+const REVIEW = {
+  heard_speech: true, transcript: 'I led a team.', confidence: 4, content: 3, structure: 5,
+  strength: 'Clear start', suggestion: 'Add a result',
+};
+const reply = (data) => ({ steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: JSON.stringify(data) }] }] });
+const answer = { question: 'Why?', audio: Buffer.from('sound'), mimeType: 'audio/webm' };
+
+test.beforeEach((t) => {
+  process.env.GEMINI_API_KEY = 'test-key';
+  t.mock.method(console, 'error', () => {});
+});
+
+test('sends the question and recording, and returns the scores', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(reply(REVIEW)));
+  const review = await reviewAnswer(answer);
+  assert.equal(review.content, 3);
+  assert.equal(review.suggestion, 'Add a result');
+
+  const [, options] = fetch.mock.calls[0].arguments;
+  const body = JSON.parse(options.body);
+  assert.equal(options.headers['x-goog-api-key'], 'test-key');
+  assert.equal(body.store, false);
+  assert.match(body.input[0].text, /Why\?/);
+  assert.deepEqual(body.input[1], { type: 'audio', data: Buffer.from('sound').toString('base64'), mime_type: 'audio/webm' });
+});
+
+for (const [status, message, expected] of [
+  [400, 'API key not valid. Please pass a valid API key.', /did not accept the API key/],
+  [429, 'Quota exceeded', /usage limit/],
+  [503, 'Overloaded', /busy/],
+  [400, 'Bad field', /could not review/],
+]) {
+  test(`explains a ${status} error: ${message}`, async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json([{ error: { message } }], { status }));
+    await assert.rejects(reviewAnswer(answer), (err) => err instanceof ReviewError && expected.test(err.message));
+  });
+}
+
+test('rejects reviews that are not in the expected format', () => {
+  assert.throws(() => parseReview({}), ReviewError);
+  assert.throws(() => parseReview(reply({ ...REVIEW, content: 9 })), ReviewError);
+  assert.throws(() => parseReview(reply({ ...REVIEW, suggestion: undefined })), ReviewError);
+  assert.deepEqual(parseReview(reply({ heard_speech: false })), { heard: false });
+});
+
+test('short or missing recordings are not sent', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {});
+  assert.equal((await requestReview({ question: 'Why?', recording: {}, answerMs: 500 })).status, 'skipped');
+  assert.equal((await requestReview({ question: 'Why?', recording: null, answerMs: 9000 })).status, 'skipped');
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('averages only the reviewed answers', () => {
+  const rounds = [{ review: { status: 'done', ...REVIEW } }, { review: { status: 'done', ...REVIEW, content: 4 } }, { review: { status: 'failed' } }, {}];
+  assert.deepEqual(averageScores(rounds), { confidence: 4, content: 3.5, structure: 5 });
+  assert.equal(averageScores([{}]), null);
+});

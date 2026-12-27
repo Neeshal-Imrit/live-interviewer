@@ -36,7 +36,7 @@ button { font: inherit; font-weight: 600; min-height: 44px; border-radius: 8px; 
 /* Setup */
 .setup { display: grid; gap: 24px; align-content: center; justify-items: center; text-align: center; min-height: 100dvh; }
 .setup .lead { margin: 0 auto; }
-#setup-camera { width: min(340px, 100%); }
+#setup-camera { width: min(300px, 100%); }
 #total-time { margin-bottom: 16px; }
 .setup h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: 12px; }
 fieldset { border: 0; padding: 0; margin: 0 0 20px; }
@@ -49,6 +49,8 @@ legend { font-weight: 600; padding: 0; width: 100%; margin-bottom: 10px; }
 .choices input { position: absolute; opacity: 0; }
 .choices span { display: block; padding: 10px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .choices input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.feedback { margin-bottom: 16px; }
 
 /* Camera */
 .camera { display: grid; gap: 8px; text-align: center; }
@@ -83,6 +85,20 @@ textarea::placeholder { color: var(--muted); }
 #review-list li { padding: 20px 0; border-top: 1px solid var(--line); }
 #review-list h2 { font-size: 1.2rem; line-height: 1.35; margin: 0 0 4px; }
 #review-list .written { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scores { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 14px 0 10px; padding: 0; }
+.scores div { display: flex; gap: 8px; }
+.scores dt { color: var(--muted); }
+.scores dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.advice + .advice { margin-top: 4px; }
+.pending { margin-top: 12px; color: var(--muted); }
+#review-list .error { margin-top: 12px; }
+.retry { margin-top: 10px; }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#overall:not(:empty) { margin-top: 24px; padding: 18px 22px; background: var(--surface); border-radius: 10px; }
+#overall h2 { font-size: 1.1rem; margin: 0; }
+#overall .scores { margin-bottom: 0; font-size: 1.1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 @media (max-width: 860px) {
