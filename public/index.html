@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview practice</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="setup" class="setup">
+    <div class="intro">
+      <h1>Interview practice</h1>
+      <p class="lead">Twenty minutes of common behavioral questions, one at a time. You get time to prepare, then up to three minutes to answer out loud.</p>
+    </div>
+    <div id="setup-camera"></div>
+    <form id="setup-form">
+      <fieldset>
+        <legend>Preparation time per question</legend>
+        <div class="choices">
+          <label><input type="radio" name="prep" value="1"><span>1 minute</span></label>
+          <label><input type="radio" name="prep" value="2"><span>2 minutes</span></label>
+          <label><input type="radio" name="prep" value="3" checked><span>3 minutes</span></label>
+        </div>
+        <p id="question-count" class="hint"></p>
+      </fieldset>
+      <button class="primary" type="submit">Start interview</button>
+    </form>
+  </main>
+
+  <main id="interview" class="interview" hidden>
+    <header>
+      <p id="progress"></p>
+      <p>Session time left <strong id="session-time" class="digits"></strong></p>
+      <button id="end" type="button" class="quiet">End interview</button>
+    </header>
+    <section class="stage" aria-labelledby="question">
+      <p id="phase" class="phase"></p>
+      <h1 id="question" tabindex="-1"></h1>
+      <p id="phase-time" class="clock digits" role="timer"></p>
+      <div class="bar"><div id="phase-bar"></div></div>
+      <button id="advance" type="button" class="primary"></button>
+      <p id="announce" class="sr-only" aria-live="polite"></p>
+    </section>
+    <div id="interview-camera">
+      <section id="camera" class="camera" aria-label="Your camera">
+        <div class="frame">
+          <video id="video" autoplay muted playsinline hidden></video>
+          <p id="camera-off">Camera is off</p>
+        </div>
+        <label class="switch">
+          <input id="camera-toggle" type="checkbox" role="switch">
+          <span>Show my camera</span>
+        </label>
+        <p id="camera-error" class="error" role="alert"></p>
+        <p class="hint">Only you see this. Video is never recorded.</p>
+      </section>
+    </div>
+    <div class="notes">
+      <label for="notes" id="notes-label"></label>
+      <textarea id="notes" placeholder="Situation, task, action, result"></textarea>
+    </div>
+  </main>
+
+  <main id="review" class="review" hidden>
+    <h1 id="review-title" tabindex="-1">Interview finished</h1>
+    <p id="review-summary" class="lead"></p>
+    <ol id="review-list"></ol>
+    <div class="actions">
+      <button id="restart" type="button" class="primary">Practice again</button>
+      <button id="download" type="button" class="quiet">Download notes</button>
+    </div>
+  </main>
+</body>
+</html>
