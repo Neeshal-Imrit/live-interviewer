@@ -1,9 +1,22 @@
 // Sends one recorded answer for review and describes the outcome.
 const MIN_ANSWER_MS = 3000;
+const RETRY_DELAYS_MS = [5_000, 20_000, 45_000]; // Gemini is often busy for a short while.
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Returns { status: 'done', ...scores } or { status: 'skipped' | 'failed', message },
 // where message is a key of `messages` in i18n.js.
-export async function requestReview({ question, recording, answerMs }, language) {
+export async function requestReview(round, language, delays = RETRY_DELAYS_MS) {
+  let review = await sendReview(round, language);
+  for (const delay of delays) {
+    if (review.message !== 'busy') break;
+    await wait(delay);
+    review = await sendReview(round, language);
+  }
+  return review;
+}
+
+async function sendReview({ question, recording, answerMs }, language) {
   if (answerMs < MIN_ANSWER_MS) return { status: 'skipped', message: 'too_short' };
   if (!recording) return { status: 'skipped', message: 'no_recording' };
   try {

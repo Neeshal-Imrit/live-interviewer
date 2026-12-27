@@ -60,3 +60,21 @@ test('averages only the reviewed answers', () => {
   assert.deepEqual(averageScores(rounds), { confidence: 4, content: 3.5, structure: 5 });
   assert.equal(averageScores([{}]), null);
 });
+
+test('retries when Gemini is busy, but not for other errors', async (t) => {
+  const round = { question: 'Why?', recording: new Blob(['sound'], { type: 'audio/webm' }), answerMs: 9000 };
+  const replies = [['busy', 502], ['busy', 502], [null, 200]];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {
+    const [error, status] = replies.shift();
+    return Response.json(error ? { error } : { heard: true, content: 3 }, { status });
+  });
+  assert.equal((await requestReview(round, 'en', [0, 0, 0])).status, 'done');
+  assert.equal(fetch.mock.callCount(), 3);
+
+  replies.push(['quota', 502]);
+  assert.equal((await requestReview(round, 'en', [0, 0, 0])).message, 'quota');
+  assert.equal(fetch.mock.callCount(), 4);
+
+  replies.push(['busy', 502], ['busy', 502]);
+  assert.deepEqual(await requestReview(round, 'en', [0]), { status: 'failed', message: 'busy' });
+});
