@@ -1,13 +1,9 @@
 // Shows the student their own video. Nothing is recorded or sent anywhere.
-const MESSAGES = {
-  NotAllowedError: 'Camera access is blocked. Allow it in your browser’s site settings, then try again.',
-  NotFoundError: 'No camera was found on this computer.',
-  NotReadableError: 'The camera is being used by another app. Close that app, then try again.',
-};
+const ERRORS = { NotAllowedError: 'camera_blocked', NotFoundError: 'camera_missing', NotReadableError: 'camera_busy' };
 
 export class Camera {
   constructor(onChange) {
-    this.onChange = onChange; // Called with { on, stream, error }
+    this.onChange = onChange; // Called with { on, stream, error }; error is a key of `messages` in i18n.js
     this.stream = null;
     this.wanted = false;
   }
@@ -28,11 +24,11 @@ export class Camera {
       }
       this.stream = stream;
       stream.getVideoTracks()[0].addEventListener('ended', () => {
-        if (this.stream === stream) this.turnOff('The camera was disconnected.');
+        if (this.stream === stream) this.turnOff('camera_lost');
       });
       this.onChange({ on: true, stream, error: '' });
     } catch (err) {
-      if (this.wanted) this.turnOff(MESSAGES[err.name] ?? 'The camera could not be started.');
+      if (this.wanted) this.turnOff(ERRORS[err.name] ?? 'camera_failed');
     }
   }
 

@@ -38,21 +38,21 @@ async function readBody(req, limit) {
   return size <= limit ? Buffer.concat(chunks) : null;
 }
 
-// POST /api/review?question=... with the recording as the body.
+// POST /api/review?question=...&language=en with the recording as the body.
 async function handleReview(req, res, url) {
   // Requiring an audio type also stops other websites from posting here unnoticed.
   const mimeType = req.headers['content-type'];
-  if (!AUDIO_TYPES.includes(mimeType)) return sendJson(res, 415, { error: 'Send the answer as an audio recording.' });
+  if (!AUDIO_TYPES.includes(mimeType)) return sendJson(res, 415, { error: 'failed' });
   const question = url.searchParams.get('question')?.trim();
-  if (!question || question.length > 500) return sendJson(res, 400, { error: 'The question is missing.' });
+  if (!question || question.length > 500) return sendJson(res, 400, { error: 'failed' });
   const audio = await readBody(req, MAX_AUDIO_BYTES);
-  if (!audio?.length) return sendJson(res, 400, { error: 'The recording is empty or too long.' });
+  if (!audio?.length) return sendJson(res, 400, { error: 'failed' });
 
   try {
-    sendJson(res, 200, await reviewAnswer({ question, audio, mimeType }));
+    sendJson(res, 200, await reviewAnswer({ question, audio, mimeType, language: url.searchParams.get('language') }));
   } catch (err) {
     if (!(err instanceof ReviewError)) console.error(err);
-    sendJson(res, 502, { error: err instanceof ReviewError ? err.message : 'Something went wrong. Try again.' });
+    sendJson(res, 502, { error: err instanceof ReviewError ? err.message : 'failed' });
   }
 }
 

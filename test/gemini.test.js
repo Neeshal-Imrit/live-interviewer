@@ -8,7 +8,7 @@ const REVIEW = {
   strength: 'Clear start', suggestion: 'Add a result',
 };
 const reply = (data) => ({ steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: JSON.stringify(data) }] }] });
-const answer = { question: 'Why?', audio: Buffer.from('sound'), mimeType: 'audio/webm' };
+const answer = { question: 'Why?', audio: Buffer.from('sound'), mimeType: 'audio/webm', language: 'fr' };
 
 test.beforeEach((t) => {
   process.env.GEMINI_API_KEY = 'test-key';
@@ -25,15 +25,15 @@ test('sends the question and recording, and returns the scores', async (t) => {
   const body = JSON.parse(options.body);
   assert.equal(options.headers['x-goog-api-key'], 'test-key');
   assert.equal(body.store, false);
-  assert.match(body.input[0].text, /Why\?/);
+  assert.match(body.input[0].text, /Feedback language: French[\s\S]*Why\?/);
   assert.deepEqual(body.input[1], { type: 'audio', data: Buffer.from('sound').toString('base64'), mime_type: 'audio/webm' });
 });
 
 for (const [status, message, expected] of [
-  [400, 'API key not valid. Please pass a valid API key.', /did not accept the API key/],
-  [429, 'Quota exceeded', /usage limit/],
-  [503, 'Overloaded', /busy/],
-  [400, 'Bad field', /could not review/],
+  [400, 'API key not valid. Please pass a valid API key.', /^bad_key$/],
+  [429, 'Quota exceeded', /^quota$/],
+  [503, 'Overloaded', /^busy$/],
+  [400, 'Bad field', /^failed$/],
 ]) {
   test(`explains a ${status} error: ${message}`, async (t) => {
     t.mock.method(globalThis, 'fetch', async () => Response.json([{ error: { message } }], { status }));

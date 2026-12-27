@@ -29,6 +29,7 @@ To use another Gemini model, add a line such as `GEMINI_MODEL=gemini-3.5-flash-l
 
 ## How a session works
 
+- The app opens in English and can be switched to French on the start screen. The language is fixed once the interview starts, and the AI feedback uses the same language.
 - The student chooses 1 to 10 questions, 2 to 5 minutes to answer each one, and 1 to 3 minutes to prepare.
 - There is no overall time limit. The interview ends after the last question.
 - The screen shows the current question number and how many are left.
@@ -38,7 +39,8 @@ To use another Gemini model, add a line such as `GEMINI_MODEL=gemini-3.5-flash-l
 
 ## Change it
 
-- Questions: `public/questions.js`
+- Questions, in both languages: `public/questions.js`
+- Other text, in both languages: `public/i18n.js`
 - Setting ranges and defaults: the form in `public/index.html`
 - What the AI looks for: `INSTRUCTIONS` in `gemini.js`
 - Tests: `npm test`

@@ -1,5 +1,6 @@
 import { QUESTIONS } from './questions.js';
 import { Camera } from './camera.js';
+import { TEXT } from './i18n.js';
 import { Recorder } from './recorder.js';
 import { averageScores, requestReview } from './review.js';
 import { MINUTE, Session, formatTime, shuffle } from './session.js';
@@ -9,6 +10,30 @@ const screens = ['setup', 'interview', 'review'];
 let session = null;
 let timer = null;
 const recorder = new Recorder();
+
+/* Language: chosen on the start screen only, so it cannot change during an interview. */
+let language = 'en';
+let text = TEXT[language];
+const message = (key) => text.messages[key] ?? text.messages.failed;
+
+function setLanguage(next) {
+  language = next;
+  text = TEXT[language];
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = text[node.dataset.i18n];
+  for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', text[node.dataset.i18nLabel]);
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = text[node.dataset.i18nPlaceholder];
+  for (const node of document.querySelectorAll('[data-minutes]')) node.textContent = text.minutes(Number(node.dataset.minutes));
+  for (const node of document.querySelectorAll('[data-language]')) node.setAttribute('aria-pressed', node.dataset.language === language);
+  $('camera-error').textContent = '';
+  $('mic-error').textContent = '';
+  showSettings();
+  showFeedbackHint();
+}
+$('language').addEventListener('click', (event) => {
+  const next = event.target.dataset.language;
+  if (next && !$('start').disabled) setLanguage(next);
+});
 
 function show(name) {
   for (const id of screens) $(id).hidden = id !== name;
@@ -27,7 +52,7 @@ const camera = new Camera(({ on, stream, error }) => {
   $('video').hidden = !on;
   $('camera-off').hidden = on;
   $('camera-toggle').checked = on;
-  $('camera-error').textContent = error;
+  $('camera-error').textContent = error && message(error);
 });
 $('camera-toggle').addEventListener('change', (event) => {
   $('camera-error').textContent = '';
@@ -36,8 +61,6 @@ $('camera-toggle').addEventListener('change', (event) => {
 });
 
 /* Setup */
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 function settings() {
   const form = new FormData($('setup-form'));
   return { count: Number(form.get('count')), prep: Number(form.get('prep')), answer: Number(form.get('answer')) };
@@ -46,9 +69,9 @@ function settings() {
 function showSettings() {
   const { count, prep, answer } = settings();
   $('count-value').textContent = count;
-  $('answer-value').textContent = plural(answer, 'minute');
-  $('answer').setAttribute('aria-valuetext', plural(answer, 'minute'));
-  $('total-time').textContent = `Takes up to ${plural(count * (prep + answer), 'minute')}, less if you finish early.`;
+  $('answer-value').textContent = text.minutes(answer);
+  $('answer').setAttribute('aria-valuetext', text.minutes(answer));
+  $('total-time').textContent = text.totalTime(count * (prep + answer));
 }
 $('setup-form').addEventListener('input', showSettings);
 
@@ -56,12 +79,14 @@ $('setup-form').addEventListener('input', showSettings);
 async function checkFeedback() {
   const ready = await fetch('/api/status').then((r) => r.json()).then((s) => s.feedback).catch(() => false);
   const box = $('feedback');
-  if (ready === !box.disabled && $('feedback-hint').textContent) return;
+  if (ready === !box.disabled) return; // Keep the student's own choice.
   box.disabled = !ready;
   box.checked = ready;
-  $('feedback-hint').textContent = ready
-    ? 'Your voice is recorded and sent to Google Gemini. This app does not keep it.'
-    : 'Off until a Gemini API key is added. The README explains how.';
+  showFeedbackHint();
+}
+
+function showFeedbackHint() {
+  $('feedback-hint').textContent = $('feedback').disabled ? text.feedbackOff : text.feedbackOn;
 }
 window.addEventListener('focus', checkFeedback);
 $('feedback').addEventListener('change', () => { $('mic-error').textContent = ''; });
@@ -75,7 +100,7 @@ $('setup-form').addEventListener('submit', async (event) => {
     try {
       await recorder.open();
     } catch (err) {
-      $('mic-error').textContent = err.message;
+      $('mic-error').textContent = message(err.message);
       return;
     } finally {
       $('start').disabled = false;
@@ -83,7 +108,7 @@ $('setup-form').addEventListener('submit', async (event) => {
   }
   const { count, prep, answer } = settings();
   session = new Session({
-    questions: shuffle(QUESTIONS).slice(0, count),
+    questions: shuffle(QUESTIONS).slice(0, count).map((question) => question[language]),
     prepMs: prep * MINUTE,
     answerMs: answer * MINUTE,
     now: Date.now(),
@@ -100,20 +125,21 @@ function showPhase() {
   if (session.phase === 'done') return showReview();
   const number = session.rounds.length;
   const total = session.questions.length;
-  const left = session.questionsLeft;
-  const leftText = left === 0 ? 'Last question' : `${plural(left, 'question')} left after this one`;
+  const left = text.left(session.questionsLeft);
   const preparing = session.phase === 'prep';
   $('interview').dataset.phase = session.phase;
-  $('progress').textContent = `Question ${number} of ${total}`;
-  $('left').textContent = leftText;
-  $('phase').textContent = preparing ? 'Prepare your answer' : `Answer out loud${session.feedback ? ' (recording)' : ''}`;
+  $('progress').textContent = text.progress(number, total);
+  $('left').textContent = left;
+  $('phase').textContent = preparing
+    ? text.prepare
+    : session.feedback ? text.answerRecording : text.answer;
   $('question').textContent = session.round.question;
-  $('advance').textContent = preparing ? 'Start answering now' : 'Finish answer';
+  $('advance').textContent = preparing ? text.answerNow : text.finishAnswer;
   $('announce').textContent = preparing
-    ? `Question ${number} of ${total}. ${leftText}. ${session.round.question} Prepare your answer.`
-    : 'Preparation is over. Answer out loud now.';
+    ? `${text.progress(number, total)}. ${left}. ${session.round.question} ${text.prepare}.`
+    : text.answerStarted;
   if (preparing) {
-    $('notes-label').textContent = `Notes for question ${number}`;
+    $('notes-label').textContent = text.notesFor(number);
     $('notes').value = '';
   } else if (session.feedback) {
     recordAnswer(session, session.round);
@@ -134,7 +160,7 @@ function queueReview(owner, round) {
   round.review = { status: 'waiting' };
   showRound(owner, round);
   reviews = reviews.then(async () => {
-    round.review = await requestReview(round);
+    round.review = await requestReview(round, language);
     showRound(owner, round);
   });
 }
@@ -157,7 +183,7 @@ $('advance').addEventListener('click', () => {
   showPhase();
 });
 $('end').addEventListener('click', () => {
-  if (!confirm('End the interview now? You will go to the summary.')) return;
+  if (!confirm(text.endConfirm)) return;
   session.stop(Date.now());
   showPhase();
 });
@@ -166,16 +192,16 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 /* Review */
-const spent = (round) => `Prepared ${formatTime(round.prepMs)}, answered ${formatTime(round.answerMs)}`;
+const spent = (round) => text.spent(formatTime(round.prepMs), formatTime(round.answerMs));
 
 function summary() {
   const time = formatTime(session.finishedAt - session.startedAt);
-  return `${session.rounds.length} of ${plural(session.questions.length, 'question')} in ${time}.`;
+  return text.summary(session.rounds.length, session.questions.length, time);
 }
 
-function element(tag, text, className = '') {
+function element(tag, content, className = '') {
   const node = document.createElement(tag);
-  node.textContent = text;
+  node.textContent = content;
   node.className = className;
   return node;
 }
@@ -184,36 +210,36 @@ function scoreList(scores) {
   const list = element('dl', '', 'scores');
   for (const [name, value] of Object.entries(scores)) {
     const row = document.createElement('div');
-    row.append(element('dt', name), element('dd', `${value} / 5`));
+    row.append(element('dt', name), element('dd', `${value.toLocaleString(language)} / 5`));
     list.append(row);
   }
   return list;
 }
 
-const SCORES = (r) => ({ Confidence: r.confidence, Content: r.content, Structure: r.structure });
+const SCORES = (r) => ({ [text.confidence]: r.confidence, [text.content]: r.content, [text.structure]: r.structure });
 
 function feedbackNodes(owner, round) {
   const review = round.review;
-  if (!review) return owner.feedback ? [element('p', 'You did not answer this question.', 'pending')] : [];
-  if (review.status === 'waiting') return [element('p', 'Reviewing your answer…', 'pending')];
-  if (review.status === 'skipped') return [element('p', review.message, 'pending')];
+  if (!review) return owner.feedback ? [element('p', text.notAnswered, 'pending')] : [];
+  if (review.status === 'waiting') return [element('p', text.reviewing, 'pending')];
+  if (review.status === 'skipped') return [element('p', message(review.message), 'pending')];
   if (review.status === 'failed') {
-    const retry = element('button', 'Try again', 'quiet retry');
+    const retry = element('button', text.retry, 'quiet retry');
     retry.type = 'button';
     retry.addEventListener('click', () => queueReview(owner, round));
-    return [element('p', review.message, 'error'), retry];
+    return [element('p', message(review.message), 'error'), retry];
   }
-  const advice = (label, text) => {
+  const advice = (label, phrase) => {
     const line = element('p', '', 'advice');
-    line.append(element('strong', `${label}: `), text);
+    line.append(element('strong', label), phrase);
     return line;
   };
   const transcript = document.createElement('details');
-  transcript.append(element('summary', 'What you said'), element('p', review.transcript));
+  transcript.append(element('summary', text.said), element('p', review.transcript));
   return [
     scoreList(SCORES(review)),
-    advice('What worked', review.strength),
-    advice('Try this', review.suggestion),
+    advice(text.worked, review.strength),
+    advice(text.tryThis, review.suggestion),
     transcript,
   ];
 }
@@ -225,14 +251,14 @@ function roundItem(owner, round) {
     element('h2', round.question),
     element('p', spent(round), 'hint digits'),
     ...feedbackNodes(owner, round),
-    element('p', notes ? `Your notes:\n${notes}` : 'No notes for this question.', notes ? 'written' : 'written hint'),
+    element('p', notes ? `${text.notes}\n${notes}` : text.noNotes, notes ? 'written' : 'written hint'),
   );
   return item;
 }
 
 function showOverall() {
   const average = averageScores(session.rounds);
-  $('overall').replaceChildren(...(average ? [element('h2', 'Your average'), scoreList(SCORES(average))] : []));
+  $('overall').replaceChildren(...(average ? [element('h2', text.average), scoreList(SCORES(average))] : []));
 }
 
 // Updates one answer on the summary, if that interview is still on screen.
@@ -258,23 +284,23 @@ function resultText(round, i) {
   const review = round.review;
   if (review?.status === 'done') {
     const scores = Object.entries(SCORES(review)).map(([name, value]) => `${name} ${value}/5`);
-    lines.push('', scores.join(', '), `What worked: ${review.strength}`, `Try this: ${review.suggestion}`);
-    lines.push('', `What you said: ${review.transcript}`);
+    lines.push('', scores.join(', '), text.worked + review.strength, text.tryThis + review.suggestion);
+    lines.push('', text.said, review.transcript);
   }
-  lines.push('', `Notes: ${round.notes.trim() || 'none'}`);
+  lines.push('', round.notes.trim() ? text.notes + round.notes.trim() : text.noNotes);
   return lines.join('\n');
 }
 
 $('download').addEventListener('click', () => {
   const body = session.rounds.map(resultText).join('\n\n---\n\n');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([`Interview practice\n${summary()}\n\n${body}\n`], { type: 'text/plain' }));
-  link.download = 'interview-results.txt';
+  link.href = URL.createObjectURL(new Blob([`${text.title}\n${summary()}\n\n${body}\n`], { type: 'text/plain' }));
+  link.download = text.fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 $('restart').addEventListener('click', () => show('setup'));
 
-showSettings();
+setLanguage('en');
 checkFeedback();
 show('setup');

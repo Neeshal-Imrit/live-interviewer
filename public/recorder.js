@@ -3,23 +3,20 @@ const FORMATS = [
   { record: 'audio/webm;codecs=opus', send: 'audio/webm' },
   { record: 'audio/mp4', send: 'audio/m4a' }, // Safari
 ];
-const MESSAGES = {
-  NotAllowedError: 'Microphone access is blocked. Allow it in your browser’s site settings, or switch feedback off.',
-  NotFoundError: 'No microphone was found. Connect one, or switch feedback off.',
-  NotReadableError: 'The microphone is being used by another app. Close that app, or switch feedback off.',
-};
+const ERRORS = { NotAllowedError: 'mic_blocked', NotFoundError: 'mic_missing', NotReadableError: 'mic_busy' };
 
 export class Recorder {
   stream = null;
   current = null;
 
+  // Throws an error whose message is a key of `messages` in i18n.js.
   async open() {
     this.format = FORMATS.find((f) => globalThis.MediaRecorder?.isTypeSupported(f.record));
-    if (!this.format) throw new Error('This browser cannot record audio. Use Chrome, or switch feedback off.');
+    if (!this.format) throw new Error('mic_unsupported');
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
-      throw new Error(MESSAGES[err.name] ?? 'The microphone could not be started. Switch feedback off to continue.');
+      throw new Error(ERRORS[err.name] ?? 'mic_failed');
     }
   }
 

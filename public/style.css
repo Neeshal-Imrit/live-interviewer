@@ -50,6 +50,10 @@ legend { font-weight: 600; padding: 0; width: 100%; margin-bottom: 10px; }
 .choices span { display: block; padding: 10px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .choices input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
 
+.language { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; }
+.language button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); }
+.language button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
 .feedback { margin-bottom: 16px; }
 
 /* Camera */

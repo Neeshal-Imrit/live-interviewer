@@ -53,5 +53,6 @@ test('stopping records the time spent so far', () => {
 test('helpers', () => {
   assert.equal(formatTime(61_000), '1:01');
   assert.equal(formatTime(-5), '0:00');
-  assert.deepEqual(shuffle(QUESTIONS).sort(), [...QUESTIONS].sort());
+  const ids = QUESTIONS.map((question) => question.en);
+  assert.deepEqual(shuffle(ids).sort(), [...ids].sort());
 });
