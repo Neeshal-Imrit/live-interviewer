@@ -25,7 +25,7 @@ On Gemini's free tier, Google can use the recordings to improve its products. Us
 
 Google's terms require API users to be 18 or older, and do not allow the API in apps likely to be used by people under 18.
 
-To use another Gemini model, add a line such as `GEMINI_MODEL=gemini-3.5-flash-lite` to `.env`.
+The app uses `gemini-3.5-flash-lite`, which is fast and low-cost. To use another model, add a line such as `GEMINI_MODEL=gemini-3.8-flash` to `.env`.
 
 ## How a session works
 
