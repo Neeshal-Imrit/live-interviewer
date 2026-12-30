@@ -5,7 +5,7 @@ const compter = (n, un, plusieurs) => `${n} ${n < 2 ? un : plusieurs}`;
 export const TEXT = {
   en: {
     title: 'entvi: interview practice',
-    headline: 'Practice out loud. Walk in ready.',
+    headline: 'Interview answers, reviewed by AI.',
     lead: 'Common behavioral questions, one at a time. You get time to prepare each one, then you answer out loud.',
     language: 'Language',
     camera: 'Your camera',
@@ -89,7 +89,7 @@ export const TEXT = {
   },
   fr: {
     title: 'entvi : simulateur d’entretien',
-    headline: 'Préparez-vous à voix haute.',
+    headline: 'Vos réponses, analysées par l’IA.',
     lead: 'Des questions comportementales courantes, une à la fois. Vous préparez chaque réponse, puis vous répondez à voix haute.',
     language: 'Langue',
     camera: 'Votre caméra',
