@@ -95,6 +95,10 @@ textarea::placeholder { color: var(--muted); }
 .scores dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .advice + .advice { margin-top: 4px; }
 .pending { margin-top: 12px; color: var(--muted); }
+.spinner { display: flex; align-items: center; gap: 10px; }
+.spinner::before { content: ""; flex: none; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--prep); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes pulse { 50% { opacity: .3; } }
 #review-list .error { margin-top: 12px; }
 .retry { margin-top: 10px; }
 details { margin-top: 12px; }
@@ -113,4 +117,7 @@ details p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .stage { padding: 8px 0; }
   .clock { margin-top: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .spinner::before { animation: pulse 2s ease-in-out infinite; }
+}

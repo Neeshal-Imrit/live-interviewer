@@ -147,22 +147,22 @@ function showPhase() {
   showTime();
 }
 
-// Each answer is reviewed as soon as it ends, one at a time, so results are ready sooner.
-let reviews = Promise.resolve();
-
 async function recordAnswer(owner, round) {
   round.review = { status: 'waiting' };
   round.recording = await recorder.start();
-  queueReview(owner, round);
+  reviewRound(owner, round);
 }
 
-function queueReview(owner, round) {
+// Each answer is reviewed as soon as it ends, so a slow review does not hold up the others.
+async function reviewRound(owner, round) {
   round.review = { status: 'waiting' };
   showRound(owner, round);
-  reviews = reviews.then(async () => {
-    round.review = await requestReview(round, language);
+  const onBusy = () => {
+    round.review = { status: 'waiting', busy: true };
     showRound(owner, round);
-  });
+  };
+  round.review = await requestReview(round, language, { onBusy });
+  showRound(owner, round);
 }
 
 function showTime() {
@@ -221,12 +221,12 @@ const SCORES = (r) => ({ [text.confidence]: r.confidence, [text.content]: r.cont
 function feedbackNodes(owner, round) {
   const review = round.review;
   if (!review) return owner.feedback ? [element('p', text.notAnswered, 'pending')] : [];
-  if (review.status === 'waiting') return [element('p', text.reviewing, 'pending')];
+  if (review.status === 'waiting') return [element('p', review.busy ? text.busy : text.reviewing, 'pending spinner')];
   if (review.status === 'skipped') return [element('p', message(review.message), 'pending')];
   if (review.status === 'failed') {
     const retry = element('button', text.retry, 'quiet retry');
     retry.type = 'button';
-    retry.addEventListener('click', () => queueReview(owner, round));
+    retry.addEventListener('click', () => reviewRound(owner, round));
     return [element('p', message(review.message), 'error'), retry];
   }
   const advice = (label, phrase) => {
@@ -257,6 +257,10 @@ function roundItem(owner, round) {
 }
 
 function showOverall() {
+  const reviews = session.rounds.map((round) => round.review).filter(Boolean);
+  const ready = reviews.filter((review) => review.status !== 'waiting').length;
+  $('review-progress').hidden = ready === reviews.length;
+  $('review-progress').textContent = ready === reviews.length ? '' : text.reviewProgress(ready, reviews.length);
   const average = averageScores(session.rounds);
   $('overall').replaceChildren(...(average ? [element('h2', text.average), scoreList(SCORES(average))] : []));
 }
@@ -287,6 +291,7 @@ function resultText(round, i) {
     lines.push('', scores.join(', '), text.worked + review.strength, text.tryThis + review.suggestion);
     lines.push('', text.said, review.transcript);
   }
+  if (review?.status === 'waiting') lines.push('', text.notReady);
   lines.push('', round.notes.trim() ? text.notes + round.notes.trim() : text.noNotes);
   return lines.join('\n');
 }
