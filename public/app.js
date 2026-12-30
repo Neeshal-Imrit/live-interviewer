@@ -24,6 +24,7 @@ function setLanguage(next) {
   for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', text[node.dataset.i18nLabel]);
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = text[node.dataset.i18nPlaceholder];
   for (const node of document.querySelectorAll('[data-minutes]')) node.textContent = text.minutes(Number(node.dataset.minutes));
+  for (const node of document.querySelectorAll('[data-privacy]')) node.href = `privacy.html?lang=${language}`;
   for (const node of document.querySelectorAll('[data-language]')) node.setAttribute('aria-pressed', node.dataset.language === language);
   $('camera-error').textContent = '';
   $('mic-error').textContent = '';

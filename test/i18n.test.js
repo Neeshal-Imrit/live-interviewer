@@ -21,3 +21,8 @@ test('every text the page asks for exists', () => {
   const app = [...read('../public/app.js').matchAll(/\btext\.(\w+)/g)].map((m) => m[1]);
   for (const key of [...html, ...app]) assert.ok(key in TEXT.en, key);
 });
+
+test('the privacy page has the same sections in both languages', () => {
+  const [en, fr] = read('../public/privacy.html').split('<article').slice(1);
+  for (const tag of ['<h2>', '<p', '<strong>', '<a ']) assert.equal(fr.split(tag).length, en.split(tag).length, tag);
+});

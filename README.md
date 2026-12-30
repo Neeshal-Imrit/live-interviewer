@@ -43,4 +43,11 @@ The app uses `gemini-3.5-flash-lite`, which is fast and low-cost. To use another
 - Other text, in both languages: `public/i18n.js`
 - Setting ranges and defaults: the form in `public/index.html`
 - What the AI looks for: `INSTRUCTIONS` in `gemini.js`
+- Privacy page, in both languages: `public/privacy.html`. Its contact address is `CONTACT` in `public/privacy.js`
 - Tests: `npm test`
+
+## Before you publish
+
+- Set `CONTACT` in `public/privacy.js`. The Contact section is hidden until then.
+- Turn on billing for the Gemini key, then remove the free plan paragraph from the privacy page.
+- Check the privacy page against the company that hosts the site, and update it if you add analytics, accounts or storage.
