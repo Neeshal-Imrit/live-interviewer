@@ -1,4 +1,4 @@
-# Live interviewer
+# entvi
 
 Timed behavioral interview practice for students, running on your own computer.
 

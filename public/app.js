@@ -37,6 +37,8 @@ $('language').addEventListener('click', (event) => {
 
 function show(name) {
   for (const id of screens) $(id).hidden = id !== name;
+  $('language').hidden = name !== 'setup';
+  $('footer').hidden = name === 'interview';
   // One camera panel moves between screens, so the video keeps playing.
   const slot = $(`${name}-camera`);
   if (slot) {
